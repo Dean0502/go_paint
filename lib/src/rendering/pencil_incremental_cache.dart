@@ -96,12 +96,18 @@ class PencilIncrementalCache {
 
   PencilIncrementalTelemetry get latestTelemetry => _latestTelemetry;
 
+  /// Maximum number of completed strokes retained in memory before eviction.
+  static const int maxCompletedCacheSize = 500;
+
   /// Retrieves a completed stroke's cached render representation, or null if uncached.
   CachedPencilStroke? getCompleted(String strokeId) =>
       _completedStrokes[strokeId];
 
-  /// Stores a completed stroke's cached render representation.
+  /// Stores a completed stroke's cached render representation with bounded eviction.
   void cacheCompleted(String strokeId, CachedPencilStroke cached) {
+    if (_completedStrokes.length >= maxCompletedCacheSize) {
+      _completedStrokes.remove(_completedStrokes.keys.first);
+    }
     _completedStrokes[strokeId] = cached;
   }
 

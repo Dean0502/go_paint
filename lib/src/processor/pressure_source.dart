@@ -79,7 +79,7 @@ class AdaptivePressureSource extends PressureSource {
         sample.deviceType == PointerDeviceKind.invertedStylus;
 
     // Use hardware pressure if stylus device has reported valid varied pressure
-    if (isStylus && sample.pressure > 0.0 && sample.pressure < 1.0) {
+    if (isStylus && sample.pressure > 0.0 && sample.pressure <= 1.0) {
       return hardwareSource.resolve(sample,
           velocity: velocity, maxVelocity: maxVelocity);
     }

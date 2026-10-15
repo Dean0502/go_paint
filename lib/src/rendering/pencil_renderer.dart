@@ -130,7 +130,7 @@ class PencilConfig {
 /// - Dual-pass graphite deposition: dense core lead track with soft lead dust bloom.
 /// - Incremental cache for real-time 120 Hz live drawing and frozen completed stroke reuse.
 /// - Built on the v0.4 clean mathematical [StrokeGeometryBuilder].
-class PencilRenderer implements StrokeRenderer {
+class PencilRenderer implements StrokeRenderer, CacheableStrokeRenderer {
   final PencilConfig config;
   final PencilIncrementalCache _cache;
 
@@ -142,6 +142,7 @@ class PencilRenderer implements StrokeRenderer {
   PencilIncrementalTelemetry get telemetry => _cache.latestTelemetry;
 
   /// Clears the renderer cache.
+  @override
   void clearCache() => _cache.clear();
 
   /// Computes the clean, unperturbed mathematical [StrokeOutline] for [stroke].

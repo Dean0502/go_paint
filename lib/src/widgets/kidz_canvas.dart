@@ -32,6 +32,7 @@ class KidzCanvas extends StatelessWidget {
               repaint: controller.staticRepaintListenable,
               getStrokes: () => controller.strokes,
               getRenderer: () => controller.strokeRenderer,
+              getRevision: () => controller.revision,
             ),
             size: Size.infinite,
           ),

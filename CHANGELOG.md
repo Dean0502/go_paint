@@ -19,10 +19,15 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 - 📐 **Vector Stroke Memoization**:
   - `Stroke` now retains `cachedPath`, eliminating Catmull-Rom and polygon re-tessellation on static repaints, zooms, and redrawing.
 - 🧹 **Interactive Vector Stroke Eraser**:
-  - Added `CanvasTool.eraser` with point-to-segment distance detection for erasing intersecting vector strokes at 120 FPS.
-  - Unified `CanvasAction` history stack (`addStroke`, `removeStroke`) for seamless Undo / Redo of both drawing and erasing operations.
+  - Added `CanvasTool.eraser` with continuous swept-capsule (segment-to-segment) distance and orientation cross-product detection, eliminating stroke tunneling on fast swipes.
+  - Unified `CanvasAction` history stack with atomic `batchRemoveStrokes` compound gesture undo/redo, cleanly restoring all erased strokes with preserved layer z-ordering in a single step.
 - ✍️ **Hardware Stylus & Palm Rejection**:
   - Added `stylusOnlyDrawing` mode: automatically rejects accidental palm/finger touch events when using an active stylus (Fire Max 11 USI stylus, Apple Pencil, S-Pen).
+  - Fixed hardware pressure evaluation for maximum firm pressure ($1.0$).
+- 🧠 **Bounded Memory Eviction (LRU)**:
+  - Added FIFO/LRU memory capping (`maxCompletedCacheSize = 500`) to `PencilIncrementalCache` and `CrayonIncrementalCache` to prevent unbounded memory growth.
+- 🔄 **Renderer Cache Lifecycle**:
+  - Introduced `CacheableStrokeRenderer` with canvas `revision` tracking to cleanly invalidate cached GPU pictures on history rollback and canvas resets.
 
 ---
 

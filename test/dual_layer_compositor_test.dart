@@ -79,12 +79,19 @@ void main() {
 
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, 1000, 1000));
+      const size = Size(1000, 1000);
 
+      // Warm up
+      tipPainter.paint(canvas, size);
+
+      // Measure average frame time over 10 frames
       final sw = Stopwatch()..start();
-      tipPainter.paint(canvas, const Size(1000, 1000));
+      for (int i = 0; i < 10; i++) {
+        tipPainter.paint(canvas, size);
+      }
       sw.stop();
 
-      final tipMs = sw.elapsedMicroseconds / 1000.0;
+      final tipMs = (sw.elapsedMicroseconds / 10.0) / 1000.0;
       // ignore: avoid_print
       print('Active Tip render time: ${tipMs.toStringAsFixed(3)} ms');
 

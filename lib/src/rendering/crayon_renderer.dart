@@ -102,7 +102,7 @@ class CrayonConfig {
 /// - Maintains the clean [StrokeOutline] foundation while deriving an organic visual contour.
 /// - Pure vector dual-pass rendering without bitmap textures, particles, or circular stamps.
 /// - O(1) incremental caching for 120 Hz live drawing with completed stroke path reuse.
-class CrayonRenderer implements StrokeRenderer {
+class CrayonRenderer implements StrokeRenderer, CacheableStrokeRenderer {
   final CrayonConfig config;
   final CrayonIncrementalCache _cache;
 
@@ -114,6 +114,7 @@ class CrayonRenderer implements StrokeRenderer {
   CrayonIncrementalTelemetry get telemetry => _cache.latestTelemetry;
 
   /// Clears the renderer cache.
+  @override
   void clearCache() => _cache.clear();
 
   /// Computes the clean, unperturbed mathematical [StrokeOutline] for [stroke].

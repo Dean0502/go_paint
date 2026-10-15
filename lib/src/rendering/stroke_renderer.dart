@@ -11,6 +11,12 @@ abstract class StrokeRenderer {
   void render(Canvas canvas, Stroke stroke);
 }
 
+/// Optional interface for brush renderers that maintain internal caches.
+abstract class CacheableStrokeRenderer implements StrokeRenderer {
+  /// Clears any cached paths or tessellations maintained by the brush renderer.
+  void clearCache();
+}
+
 /// v0.1 Default Brush: Ultra-smooth, continuous black/colored ink line.
 ///
 /// Produces:

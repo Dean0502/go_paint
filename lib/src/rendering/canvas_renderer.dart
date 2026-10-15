@@ -65,30 +65,39 @@ class CanvasCustomPainter extends CustomPainter {
 class StaticPicturePainter extends CustomPainter {
   final List<Stroke> Function() getStrokes;
   final StrokeRenderer Function() getRenderer;
+  final int Function()? getRevision;
   ui.Picture? _cachedPicture;
   Size? _cachedSize;
   int _lastStrokeCount = -1;
+  StrokeRenderer? _lastRenderer;
+  int _lastRevision = -1;
 
   StaticPicturePainter({
     required super.repaint,
     required this.getStrokes,
     required this.getRenderer,
+    this.getRevision,
   });
 
   void invalidate() {
     _cachedPicture?.dispose();
     _cachedPicture = null;
     _lastStrokeCount = -1;
+    _lastRenderer = null;
+    _lastRevision = -1;
   }
 
   @override
   void paint(Canvas canvas, Size size) {
     final strokes = getStrokes();
     final renderer = getRenderer();
+    final revision = getRevision?.call() ?? 0;
 
     if (_cachedPicture == null ||
         _cachedSize != size ||
-        _lastStrokeCount != strokes.length) {
+        _lastStrokeCount != strokes.length ||
+        !identical(_lastRenderer, renderer) ||
+        _lastRevision != revision) {
       _cachedPicture?.dispose();
       final recorder = ui.PictureRecorder();
       final recordCanvas =
@@ -101,6 +110,8 @@ class StaticPicturePainter extends CustomPainter {
       _cachedPicture = recorder.endRecording();
       _cachedSize = size;
       _lastStrokeCount = strokes.length;
+      _lastRenderer = renderer;
+      _lastRevision = revision;
     }
 
     if (_cachedPicture != null) {
