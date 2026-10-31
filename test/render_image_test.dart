@@ -457,7 +457,11 @@ void main() {
     expect(byteData, isNotNull);
 
     final buffer = byteData!.buffer.asUint8List();
-    const outputPath = '/Users/dean/.gemini/antigravity-ide/brain/79ac43b5-f737-4601-9f2f-a14ff3a31d84/go_paint_brushes_sample.png';
-    await File(outputPath).writeAsBytes(buffer);
+    expect(buffer, isNotEmpty);
+    final tempDir = Directory.systemTemp.createTempSync('go_paint_test_');
+    final outputFile = File('${tempDir.path}/go_paint_brushes_sample.png');
+    await outputFile.writeAsBytes(buffer);
+    expect(outputFile.existsSync(), isTrue);
+    tempDir.deleteSync(recursive: true);
   });
 }
