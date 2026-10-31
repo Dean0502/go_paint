@@ -3,7 +3,7 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-## 0.2.0-dev (Advance Preview — Scheduled Stable: October 31, 2026)
+## 0.2.0 (October 31, 2026)
 
 ### Breakthrough Features & Performance (GO Engine v0.2.0)
 

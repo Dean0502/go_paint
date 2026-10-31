@@ -30,9 +30,9 @@ Add `go_paint` to your `pubspec.yaml`:
 ```yaml
 # Stable release:
 dependencies:
-  go_paint: ^0.1.0
+  go_paint: ^0.2.0
 
-# Or test the 0.2.0-dev preview directly from GitHub:
+# Or track latest main directly from GitHub:
 dependencies:
   go_paint:
     git:
