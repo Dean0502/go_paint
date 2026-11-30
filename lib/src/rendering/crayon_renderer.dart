@@ -1,5 +1,5 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import '../geometry/crayon_width_profile.dart';
 import '../geometry/stroke_cap.dart';
 import '../geometry/stroke_geometry_builder.dart';
@@ -118,7 +118,7 @@ class CrayonRenderer implements StrokeRenderer, CacheableStrokeRenderer {
   void clearCache() => _cache.clear();
 
   /// Computes the clean, unperturbed mathematical [StrokeOutline] for [stroke].
-  StrokeOutline computeOutline(Stroke stroke) {
+  StrokeOutline computeOutline(Stroke stroke, {bool computeMetrics = true}) {
     final filtered = StrokeGeometryBuilder.filterPoints(stroke.points);
     if (filtered.isEmpty) return StrokeOutline.empty();
 
@@ -138,6 +138,7 @@ class CrayonRenderer implements StrokeRenderer, CacheableStrokeRenderer {
     return builder.buildFromOffsetsAndRadii(
       offsets: offsets,
       radii: radii,
+      computeMetrics: computeMetrics,
     );
   }
 
@@ -204,7 +205,7 @@ class CrayonRenderer implements StrokeRenderer, CacheableStrokeRenderer {
       if (cached != null) {
         visualPath = cached.visualPath;
       } else {
-        final cleanOutline = computeOutline(stroke);
+        final cleanOutline = computeOutline(stroke, computeMetrics: false);
         if (cleanOutline.isEmpty) return;
         visualPath = deriveVisualContour(cleanOutline);
         _cache.cacheCompleted(
@@ -220,7 +221,7 @@ class CrayonRenderer implements StrokeRenderer, CacheableStrokeRenderer {
       visualPath = _cache.updateActiveStroke(stroke);
     }
 
-    if (visualPath.getBounds().isEmpty) return;
+    if (stroke.bounds.isEmpty) return;
 
     final swDraw = Stopwatch()..start();
 

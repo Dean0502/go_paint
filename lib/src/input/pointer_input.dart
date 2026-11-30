@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import '../stroke/stabilizer.dart';
 import '../stroke/stroke.dart';
 import '../processor/benchmark_report.dart';
@@ -74,7 +74,7 @@ class PointerInput {
   /// Handles pointer contact down.
   Stroke? onPointerDown(
     PointerSample sample, {
-    Color color = Colors.black,
+    Color color = const Color(0xFF000000),
     double width = 4.0,
   }) {
     _activePointers.add(sample.pointerId);

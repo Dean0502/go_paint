@@ -1,5 +1,4 @@
 import 'dart:ui';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_paint/go_paint.dart';
 
@@ -13,7 +12,7 @@ void main() {
         points: const [
           StrokePoint(position: Offset(50, 50), timestamp: Duration.zero),
         ],
-        color: Colors.black,
+        color: const Color(0xFF000000),
         baseWidth: 6.0,
       );
 
@@ -38,7 +37,7 @@ void main() {
           StrokePoint(
               position: Offset(100, 80), timestamp: Duration(milliseconds: 30)),
         ],
-        color: Colors.black,
+        color: const Color(0xFF000000),
         baseWidth: 4.0,
       );
 

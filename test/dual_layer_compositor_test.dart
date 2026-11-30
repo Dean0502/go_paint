@@ -1,6 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_paint/go_paint.dart';
 
@@ -17,7 +17,7 @@ void main() {
         return Stroke(
           id: 's_$i',
           points: pts,
-          color: Colors.blue,
+          color: const Color(0xFF2196F3),
           baseWidth: 3.0,
           isComplete: true,
         );
@@ -66,7 +66,7 @@ void main() {
       final activeStroke = Stroke(
         id: 'active_1',
         points: activePts,
-        color: Colors.red,
+        color: const Color(0xFFF44336),
         baseWidth: 4.0,
         isComplete: false,
       );
@@ -181,5 +181,55 @@ void main() {
       // Stylus stroke must be accepted!
       expect(controller.strokes.length, equals(1));
     });
+
+    test('StaticPicturePainter appends new strokes in O(1) without re-rendering prior strokes', () {
+      int renderCount = 0;
+      final countingRenderer = _CountingRenderer(() => renderCount++);
+      final controller = KidzCanvasController(strokeRenderer: countingRenderer);
+      final staticPainter = StaticPicturePainter(
+        repaint: controller.staticRepaintListenable,
+        getStrokes: () => controller.strokes,
+        getRenderer: () => controller.strokeRenderer,
+        getRevision: () => controller.revision,
+        getFullRebuildRevision: () => controller.fullRebuildRevision,
+      );
+
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, 500, 500));
+      const size = Size(500, 500);
+
+      // Draw 3 strokes sequentially, painting after each
+      for (int i = 0; i < 3; i++) {
+        controller.handlePointerDown(PointerSample(
+          position: Offset(10.0 + i * 20, 10),
+          timestamp: Duration.zero,
+          pointerId: 1,
+        ));
+        controller.handlePointerUp(PointerSample(
+          position: Offset(20.0 + i * 20, 20),
+          timestamp: const Duration(milliseconds: 16),
+          pointerId: 1,
+        ));
+        staticPainter.paint(canvas, size);
+      }
+
+      // Only 3 render calls total (1 initial + 1 incremental append + 1 incremental append), NOT 1+2+3=6!
+      expect(renderCount, equals(3));
+
+      // Undo triggers fullRebuildRevision increment -> re-renders remaining 2 strokes
+      controller.undo();
+      staticPainter.paint(canvas, size);
+      expect(renderCount, equals(5));
+    });
   });
+}
+
+class _CountingRenderer implements StrokeRenderer {
+  final VoidCallback onRender;
+  const _CountingRenderer(this.onRender);
+
+  @override
+  void render(Canvas canvas, Stroke stroke) {
+    onRender();
+  }
 }

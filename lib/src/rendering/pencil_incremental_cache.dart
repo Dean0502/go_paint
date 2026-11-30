@@ -10,11 +10,13 @@ import 'pencil_renderer.dart';
 /// Frozen render representation of a finalized Pencil stroke.
 class CachedPencilStroke {
   final Path visualPath;
+  final Path? centerPath;
   final double opacity;
   final Rect bounds;
 
   const CachedPencilStroke({
     required this.visualPath,
+    this.centerPath,
     required this.opacity,
     required this.bounds,
   });

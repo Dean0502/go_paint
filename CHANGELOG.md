@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## 0.2.1 (November 30, 2026)
+
+### Performance & Compatibility
+
+- ⚡ **Incremental `ui.Picture` Append**: `StaticPicturePainter` now appends newly completed strokes onto the cached `ui.Picture` in $O(1)$ time via `fullRebuildRevision` tracking, avoiding full historical re-renders on every stroke completion.
+- ✏️ **Single-Pass Pencil Metrics & Cached Centerline**: `PencilRenderer` computes velocity/pressure opacity in a single pass and caches `centerPath` inside `CachedPencilStroke` for finalized strokes.
+- 🖍️ **Faster Crayon Frame Submission**: Replaced per-frame native `Path.getBounds()` calls in `CrayonRenderer` with precomputed `stroke.bounds`.
+- 🔄 **Throttled Controller Notifications**: `KidzCanvasController.handlePointerMove` no longer triggers widget-level `notifyListeners()` at 120 Hz during pen drawing (or no-op eraser moves).
+- 📐 **Skipped Unused Geometry Metrics**: `StrokeGeometryBuilder` supports `computeMetrics: false` so renderers skip redundant $O(N)$ `sqrt()` length/perimeter loops.
+- 🛠️ **Flutter 3.47+ Compatibility**: Replaced deprecated `package:flutter/material.dart` imports across `lib/` with `package:flutter/widgets.dart` and `dart:ui`, resolving all pub.dev static analysis info notices while preserving `>=3.0.0` support.
+
+---
+
 ## 0.2.0 (October 31, 2026)
 
 ### Breakthrough Features & Performance (GO Engine v0.2.0)

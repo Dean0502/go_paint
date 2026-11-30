@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import '../controller/kidz_canvas_controller.dart';
 import '../input/pointer_sample.dart';
 import '../rendering/canvas_renderer.dart';
@@ -15,7 +15,7 @@ class KidzCanvas extends StatelessWidget {
   const KidzCanvas({
     super.key,
     required this.controller,
-    this.backgroundColor = Colors.white,
+    this.backgroundColor = const Color(0xFFFFFFFF),
     this.clipToBounds = true,
   });
 
@@ -33,6 +33,7 @@ class KidzCanvas extends StatelessWidget {
               getStrokes: () => controller.strokes,
               getRenderer: () => controller.strokeRenderer,
               getRevision: () => controller.revision,
+              getFullRebuildRevision: () => controller.fullRebuildRevision,
             ),
             size: Size.infinite,
           ),

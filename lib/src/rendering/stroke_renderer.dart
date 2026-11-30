@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import '../stroke/stroke.dart';
 import '../stroke/stroke_point.dart';
 

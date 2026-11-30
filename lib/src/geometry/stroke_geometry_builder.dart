@@ -43,12 +43,20 @@ class StrokeGeometryBuilder {
         assert(arcSteps >= 2, 'arcSteps must be >= 2');
 
   /// Builds a [StrokeOutline] from a [Stroke].
-  StrokeOutline build(Stroke stroke) {
-    return buildFromPoints(stroke.points, baseWidth: stroke.baseWidth);
+  StrokeOutline build(Stroke stroke, {bool computeMetrics = true}) {
+    return buildFromPoints(
+      stroke.points,
+      baseWidth: stroke.baseWidth,
+      computeMetrics: computeMetrics,
+    );
   }
 
   /// Builds a [StrokeOutline] from a sequence of [StrokePoint] centerline samples.
-  StrokeOutline buildFromPoints(List<StrokePoint> points, {double? baseWidth}) {
+  StrokeOutline buildFromPoints(
+    List<StrokePoint> points, {
+    double? baseWidth,
+    bool computeMetrics = true,
+  }) {
     if (points.isEmpty) {
       return StrokeOutline.empty();
     }
@@ -79,6 +87,7 @@ class StrokeGeometryBuilder {
     return buildFromOffsetsAndRadii(
       offsets: offsets,
       radii: radii,
+      computeMetrics: computeMetrics,
     );
   }
 
@@ -132,6 +141,7 @@ class StrokeGeometryBuilder {
   StrokeOutline buildFromOffsetsAndRadii({
     required List<Offset> offsets,
     required List<double> radii,
+    bool computeMetrics = true,
   }) {
     if (offsets.isEmpty || radii.every((r) => r <= 0.0)) {
       return StrokeOutline.empty();
@@ -173,17 +183,17 @@ class StrokeGeometryBuilder {
 
     final bounds = Rect.fromLTRB(minX, minY, maxX, maxY);
 
-    // Calculate centerline length
     double centerlineLen = 0.0;
-    for (int i = 0; i < offsets.length - 1; i++) {
-      centerlineLen += GeometryMath.distance(offsets[i], offsets[i + 1]);
-    }
-
-    // Calculate closed outline perimeter
     double perim = 0.0;
-    for (int i = 0; i < contour.length; i++) {
-      final next = contour[(i + 1) % contour.length];
-      perim += GeometryMath.distance(contour[i], next);
+    if (computeMetrics) {
+      for (int i = 0; i < offsets.length - 1; i++) {
+        centerlineLen += GeometryMath.distance(offsets[i], offsets[i + 1]);
+      }
+
+      for (int i = 0; i < contour.length; i++) {
+        final next = contour[(i + 1) % contour.length];
+        perim += GeometryMath.distance(contour[i], next);
+      }
     }
 
     return StrokeOutline(

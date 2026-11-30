@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'stroke_point.dart';
 
 /// An immutable representation of a complete or in-progress stroke.
@@ -14,7 +14,7 @@ class Stroke {
   Stroke({
     required this.id,
     required this.points,
-    this.color = Colors.black,
+    this.color = const Color(0xFF000000),
     this.baseWidth = 4.0,
     this.isComplete = false,
     Rect? bounds,

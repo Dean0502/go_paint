@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Generates and manages a seamless, world-space sketch paper tooth texture
 /// for realistic graphite pencil and crayon deposition.

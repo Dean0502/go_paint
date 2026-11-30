@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import '../geometry/stroke_geometry_builder.dart';
 import '../geometry/stroke_outline.dart';
 import '../stroke/stroke.dart';
@@ -44,7 +44,7 @@ class OutlineInkRenderer implements StrokeRenderer {
       return;
     }
 
-    final outline = geometryBuilder.build(stroke);
+    final outline = geometryBuilder.build(stroke, computeMetrics: false);
     if (outline.isEmpty) return;
 
     if (stroke.isComplete && stroke.cachedPath == null) {
@@ -73,12 +73,12 @@ class OutlineInkRenderer implements StrokeRenderer {
     // 3. Diagnostic boundaries
     if (showBoundaries) {
       final leftPaint = Paint()
-        ..color = Colors.green
+        ..color = const Color(0xFF4CAF50)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5
         ..isAntiAlias = true;
       final rightPaint = Paint()
-        ..color = Colors.orange
+        ..color = const Color(0xFFFF9800)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5
         ..isAntiAlias = true;
@@ -90,7 +90,7 @@ class OutlineInkRenderer implements StrokeRenderer {
     // 4. Diagnostic centerline
     if (showCenterline) {
       final centerPaint = Paint()
-        ..color = Colors.red
+        ..color = const Color(0xFFF44336)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0
         ..isAntiAlias = true;

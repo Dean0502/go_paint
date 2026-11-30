@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/gestures.dart';
 import '../input/pointer_input.dart';
 import '../input/pointer_sample.dart';
@@ -60,11 +60,12 @@ class KidzCanvasController extends ChangeNotifier {
   bool _stylusOnlyDrawing = false;
 
   int _revision = 0;
+  int _fullRebuildRevision = 0;
   List<CanvasAction>? _activeEraserBatch;
   Offset? _lastEraserPosition;
 
   KidzCanvasController({
-    Color initialColor = Colors.black,
+    Color initialColor = const Color(0xFF000000),
     double initialWidth = 4.0,
     StrokeRenderer strokeRenderer = const BasicInkRenderer(),
     PointerInput? pointerInput,
@@ -81,6 +82,10 @@ class KidzCanvasController extends ChangeNotifier {
 
   /// Monotonically increasing revision counter for cache validation.
   int get revision => _revision;
+
+  /// Increments only on non-append mutations (erase, undo, redo, clear, renderer swap)
+  /// so [StaticPicturePainter] can perform O(1) incremental appends on new strokes.
+  int get fullRebuildRevision => _fullRebuildRevision;
 
   /// Dedicated listenable for the static historical layer (ui.Picture cached).
   Listenable get staticRepaintListenable => _staticRepaintNotifier;
@@ -173,6 +178,7 @@ class KidzCanvasController extends ChangeNotifier {
     if (_strokeRenderer == r) return;
     _strokeRenderer = r;
     _revision++;
+    _fullRebuildRevision++;
     _staticRepaintNotifier.notify();
     _activeRepaintNotifier.notify();
     notifyListeners();
@@ -229,6 +235,7 @@ class KidzCanvasController extends ChangeNotifier {
           _redoActions.clear();
         }
         _revision++;
+        _fullRebuildRevision++;
         erasedAny = true;
       }
     }
@@ -339,15 +346,14 @@ class KidzCanvasController extends ChangeNotifier {
       _lastEraserPosition = sample.position;
       if (eraseSegment(lastPos, sample.position)) {
         _staticRepaintNotifier.notify();
+        notifyListeners();
       }
-      notifyListeners();
       return;
     }
 
     final stroke = _pointerInput.onPointerMove(sample);
     if (stroke != null) {
       _activeRepaintNotifier.notify();
-      notifyListeners();
     }
   }
 
@@ -428,6 +434,7 @@ class KidzCanvasController extends ChangeNotifier {
       _redoActions.add(action);
     }
     _revision++;
+    _fullRebuildRevision++;
     _staticRepaintNotifier.notify();
     _activeRepaintNotifier.notify();
     notifyListeners();
@@ -453,6 +460,7 @@ class KidzCanvasController extends ChangeNotifier {
       _undoActions.add(action);
     }
     _revision++;
+    _fullRebuildRevision++;
     _staticRepaintNotifier.notify();
     _activeRepaintNotifier.notify();
     notifyListeners();
@@ -470,6 +478,7 @@ class KidzCanvasController extends ChangeNotifier {
       r.clearCache();
     }
     _revision++;
+    _fullRebuildRevision++;
     _staticRepaintNotifier.notify();
     _activeRepaintNotifier.notify();
     notifyListeners();

@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import '../geometry/pencil_width_profile.dart';
 import '../geometry/stroke_cap.dart';
 import '../geometry/stroke_geometry_builder.dart';
 import '../geometry/stroke_join.dart';
 import '../geometry/stroke_outline.dart';
 import '../stroke/stroke.dart';
+import '../stroke/stroke_point.dart';
 import 'paper_grain_texture.dart';
 import 'pencil_incremental_cache.dart';
 import 'stroke_renderer.dart';
@@ -146,7 +147,7 @@ class PencilRenderer implements StrokeRenderer, CacheableStrokeRenderer {
   void clearCache() => _cache.clear();
 
   /// Computes the clean, unperturbed mathematical [StrokeOutline] for [stroke].
-  StrokeOutline computeOutline(Stroke stroke) {
+  StrokeOutline computeOutline(Stroke stroke, {bool computeMetrics = true}) {
     final filtered = StrokeGeometryBuilder.filterPoints(stroke.points);
     if (filtered.isEmpty) return StrokeOutline.empty();
 
@@ -166,22 +167,23 @@ class PencilRenderer implements StrokeRenderer, CacheableStrokeRenderer {
     return builder.buildFromOffsetsAndRadii(
       offsets: offsets,
       radii: radii,
+      computeMetrics: computeMetrics,
     );
   }
 
-  /// Computes the stable effective graphite opacity for [stroke].
-  double computeOpacity(Stroke stroke) {
-    if (stroke.points.isEmpty) return config.baseOpacity;
+  /// Computes effective graphite opacity and average pressure in a single pass.
+  (double, double) _computeStrokeMetrics(Stroke stroke) {
+    final pts = stroke.points;
+    if (pts.isEmpty) return (config.baseOpacity, 0.5);
 
-    // Calculate stroke average velocity and pressure
     double sumV = 0.0;
     double sumP = 0.0;
-    for (final pt in stroke.points) {
+    for (final pt in pts) {
       sumV += pt.velocity;
       sumP += pt.pressure;
     }
-    final avgV = sumV / stroke.points.length;
-    final avgP = sumP / stroke.points.length;
+    final avgV = sumV / pts.length;
+    final avgP = (sumP / pts.length).clamp(0.0, 1.0);
 
     // Velocity factor: higher speed -> slightly lighter lead deposition
     final vMin = config.widthProfile.config.velocityMin;
@@ -191,11 +193,26 @@ class PencilRenderer implements StrokeRenderer, CacheableStrokeRenderer {
     final vDelta = (0.5 - normV) * config.velocityOpacityInfluence;
 
     // Pressure factor: firm press drives rich graphite into paper; light press skips peaks
-    final normP = avgP.clamp(0.0, 1.0);
-    final pDelta = (normP - 0.5) * config.pressureOpacityInfluence;
+    final pDelta = (avgP - 0.5) * config.pressureOpacityInfluence;
 
     final effective = config.baseOpacity + vDelta + pDelta;
-    return effective.clamp(0.25, 0.95);
+    return (effective.clamp(0.25, 0.95), avgP);
+  }
+
+  /// Computes the stable effective graphite opacity for [stroke].
+  double computeOpacity(Stroke stroke) => _computeStrokeMetrics(stroke).$1;
+
+  static Path _buildCenterPath(List<StrokePoint> pts) {
+    final centerPath = Path();
+    centerPath.moveTo(pts.first.position.dx, pts.first.position.dy);
+    for (int i = 1; i < pts.length; i++) {
+      final p0 = pts[i - 1].position;
+      final p1 = pts[i].position;
+      final mid = Offset((p0.dx + p1.dx) * 0.5, (p0.dy + p1.dy) * 0.5);
+      centerPath.quadraticBezierTo(p0.dx, p0.dy, mid.dx, mid.dy);
+    }
+    centerPath.lineTo(pts.last.position.dx, pts.last.position.dy);
+    return centerPath;
   }
 
   /// Computes per-point radii list for [stroke].
@@ -218,7 +235,7 @@ class PencilRenderer implements StrokeRenderer, CacheableStrokeRenderer {
   void render(Canvas canvas, Stroke stroke) {
     if (stroke.points.isEmpty || stroke.baseWidth <= 0.0) return;
 
-    final effectiveOpacity = computeOpacity(stroke);
+    final (effectiveOpacity, avgP) = _computeStrokeMetrics(stroke);
 
     // 1. Single point tap / dab
     if (stroke.points.length == 1) {
@@ -227,20 +244,25 @@ class PencilRenderer implements StrokeRenderer, CacheableStrokeRenderer {
     }
 
     final swDraw = Stopwatch()..start();
+    final pts = stroke.points;
     Path visualPath;
+    Path? centerPath;
 
     if (stroke.isComplete) {
       final cached = _cache.getCompleted(stroke.id);
       if (cached != null) {
         visualPath = cached.visualPath;
+        centerPath = cached.centerPath;
       } else {
-        final cleanOutline = computeOutline(stroke);
+        final cleanOutline = computeOutline(stroke, computeMetrics: false);
         if (cleanOutline.isEmpty) return;
         visualPath = deriveVisualContour(cleanOutline);
+        centerPath = _buildCenterPath(pts);
         _cache.cacheCompleted(
           stroke.id,
           CachedPencilStroke(
             visualPath: visualPath,
+            centerPath: centerPath,
             opacity: effectiveOpacity,
             bounds: cleanOutline.bounds,
           ),
@@ -252,13 +274,6 @@ class PencilRenderer implements StrokeRenderer, CacheableStrokeRenderer {
 
     // 1. Pass 1: Abraded Graphite Sheath (Paper Tooth Texture)
     // Fills visualPath with paper grain texture without hard perimeter borders or flat underwash
-    final pts = stroke.points;
-    double sumP = 0.0;
-    for (final p in pts) {
-      sumP += p.pressure;
-    }
-    final avgP = (sumP / pts.length).clamp(0.0, 1.0);
-
     final sheathAlpha =
         (effectiveOpacity * (0.60 + 0.40 * avgP)).clamp(0.0, 1.0);
     final sheathPaint = Paint()
@@ -277,16 +292,8 @@ class PencilRenderer implements StrokeRenderer, CacheableStrokeRenderer {
     }
     canvas.drawPath(visualPath, sheathPaint);
 
-    // Build smooth centerline path for core spine & halo
-    final centerPath = Path();
-    centerPath.moveTo(pts.first.position.dx, pts.first.position.dy);
-    for (int i = 1; i < pts.length; i++) {
-      final p0 = pts[i - 1].position;
-      final p1 = pts[i].position;
-      final mid = Offset((p0.dx + p1.dx) * 0.5, (p0.dy + p1.dy) * 0.5);
-      centerPath.quadraticBezierTo(p0.dx, p0.dy, mid.dx, mid.dy);
-    }
-    centerPath.lineTo(pts.last.position.dx, pts.last.position.dy);
+    // Build smooth centerline path for core spine & halo if not cached
+    centerPath ??= _buildCenterPath(pts);
 
     // 2. Pass 2: Soft Graphite Halo / Dust Bloom along the centerline
     if (config.enableGraphiteHalo && config.graphiteHaloWidth > 0.0) {

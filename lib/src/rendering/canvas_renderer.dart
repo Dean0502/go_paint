@@ -1,5 +1,5 @@
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import '../stroke/stroke.dart';
 import 'stroke_renderer.dart';
 
@@ -66,17 +66,20 @@ class StaticPicturePainter extends CustomPainter {
   final List<Stroke> Function() getStrokes;
   final StrokeRenderer Function() getRenderer;
   final int Function()? getRevision;
+  final int Function()? getFullRebuildRevision;
   ui.Picture? _cachedPicture;
   Size? _cachedSize;
   int _lastStrokeCount = -1;
   StrokeRenderer? _lastRenderer;
   int _lastRevision = -1;
+  int _lastFullRebuildRevision = -1;
 
   StaticPicturePainter({
     required super.repaint,
     required this.getStrokes,
     required this.getRenderer,
     this.getRevision,
+    this.getFullRebuildRevision,
   });
 
   void invalidate() {
@@ -85,6 +88,7 @@ class StaticPicturePainter extends CustomPainter {
     _lastStrokeCount = -1;
     _lastRenderer = null;
     _lastRevision = -1;
+    _lastFullRebuildRevision = -1;
   }
 
   @override
@@ -92,12 +96,31 @@ class StaticPicturePainter extends CustomPainter {
     final strokes = getStrokes();
     final renderer = getRenderer();
     final revision = getRevision?.call() ?? 0;
+    final fullRebuildRevision = getFullRebuildRevision?.call() ?? 0;
 
-    if (_cachedPicture == null ||
+    final canAppendSingleStroke = _cachedPicture != null &&
+        _cachedSize == size &&
+        identical(_lastRenderer, renderer) &&
+        _lastFullRebuildRevision == fullRebuildRevision &&
+        strokes.length == _lastStrokeCount + 1 &&
+        strokes.isNotEmpty;
+
+    if (canAppendSingleStroke) {
+      final recorder = ui.PictureRecorder();
+      final recordCanvas =
+          Canvas(recorder, Rect.fromLTWH(0, 0, size.width, size.height));
+      recordCanvas.drawPicture(_cachedPicture!);
+      renderer.render(recordCanvas, strokes.last);
+      _cachedPicture!.dispose();
+      _cachedPicture = recorder.endRecording();
+      _lastStrokeCount = strokes.length;
+      _lastRevision = revision;
+    } else if (_cachedPicture == null ||
         _cachedSize != size ||
         _lastStrokeCount != strokes.length ||
         !identical(_lastRenderer, renderer) ||
-        _lastRevision != revision) {
+        _lastRevision != revision ||
+        _lastFullRebuildRevision != fullRebuildRevision) {
       _cachedPicture?.dispose();
       final recorder = ui.PictureRecorder();
       final recordCanvas =
@@ -112,6 +135,7 @@ class StaticPicturePainter extends CustomPainter {
       _lastStrokeCount = strokes.length;
       _lastRenderer = renderer;
       _lastRevision = revision;
+      _lastFullRebuildRevision = fullRebuildRevision;
     }
 
     if (_cachedPicture != null) {
